@@ -1,4 +1,7 @@
-## Content Explorer for Etch 2.4.0-beta.2
+## Content Explorer for Etch 2.4.0-beta.4
+
+- Ignore revision creation, updates, and deletion when deciding whether to restart site discovery. Real destination changes still trigger a rebuild.
+- Avoid rewriting unchanged connection indexes, prime batch metadata together, reuse indexed template assignments, and combine bounded discovery batches to reduce request overhead.
 
 - Cmd/Ctrl-click a Site map group button or hub to isolate it; repeat on the same group to restore all groups. Isolation recenters and fits the visible group, with no layout drift.
 - Keep selected-item connections active while hovering, and hide unrelated connections.

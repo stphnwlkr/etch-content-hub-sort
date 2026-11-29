@@ -74,8 +74,11 @@ final class Etch_Hub_Connections {
 		$template = self::template_for( $post );
 		if ( $template ) { $relations['uses'][] = $template; }
 		foreach ( array( self::LINK => 'links', self::USES => 'uses' ) as $key => $kind ) {
-			delete_post_meta( $id, $key );
-			foreach ( array_unique( array_diff( array_filter( $relations[ $kind ] ), array( $id ) ) ) as $target ) { add_post_meta( $id, $key, $target ); }
+			$targets = array_values( array_unique( array_map( 'intval', array_diff( array_filter( $relations[ $kind ] ), array( $id ) ) ) ) );
+			$saved = array_map( 'intval', get_post_meta( $id, $key ) );
+			// Unchanged indexes must not invalidate WordPress's post/query caches.
+			foreach ( array_diff( $saved, $targets ) as $target ) { delete_post_meta( $id, $key, $target ); }
+			foreach ( array_diff( $targets, $saved ) as $target ) { add_post_meta( $id, $key, $target ); }
 		}
 	}
 
@@ -102,11 +105,31 @@ final class Etch_Hub_Connections {
 				$ids = $wpdb->get_col( $wpdb->prepare( "SELECT ID FROM {$wpdb->posts} WHERE ID > %d AND post_type IN ($placeholders) ORDER BY ID ASC LIMIT 50", array_merge( array( $cursor ), array_values( $types ) ) ) );
 				wp_cache_set( $cache_key, $ids, 'etch_hub_map', 300 );
 			}
+			_prime_post_caches( array_map( 'intval', $ids ), false, true );
 			foreach ( $ids as $id ) { self::index( (int) $id ); }
 			$done = count( $ids ) < 50;
 			update_option( self::CURSOR, $done ? -1 : (int) end( $ids ), false );
 			return $done;
 		} finally { delete_option( $lock ); }
+	}
+
+	/** Use spare request time for a few bounded batches instead of another REST round trip. */
+	private static function discovery_ready(): bool {
+		$started = microtime( true );
+		$before = (int) get_option( self::CURSOR, 0 );
+		for ( $page = 0; $page < 4; ++$page ) {
+			if ( self::batch() ) { return true; }
+			$after = (int) get_option( self::CURSOR, 0 );
+			// An unchanged cursor means another request owns the lock; never busy-wait.
+			if ( $after === $before || microtime( true ) - $started >= 0.15 ) { break; }
+			$before = $after;
+		}
+		return false;
+	}
+
+	/** Revisions and unrelated internal records cannot change saved graph destinations. */
+	public static function invalidate_for_post( WP_Post $post ): void {
+		if ( ! wp_is_post_revision( $post ) && in_array( $post->post_type, self::types(), true ) ) { delete_option( self::CURSOR ); }
 	}
 
 	/** Match Etch's builder access and document types; menus and media use other editors. */
@@ -152,7 +175,7 @@ final class Etch_Hub_Connections {
 
 	/** Paginated site inventory with permission-filtered edges, including disconnected content. */
 	public static function site( WP_REST_Request $request ) {
-		if ( ! self::batch() ) {
+		if ( ! self::discovery_ready() ) {
 			return rest_ensure_response( array( 'indexing' => true, 'nodes' => array(), 'edges' => array(), 'next_cursor' => 0, 'done' => false ) );
 		}
 		global $wpdb;
@@ -266,9 +289,9 @@ final class Etch_Hub_Connections {
 	/** Follow only saved shared references; never render arbitrary blocks or queries. */
 	private static function outgoing( int $id ): array {
 		$to = array(); $uses = array(); $seen = array();
-		$body = self::template_for( get_post( $id ) );
+		// The completed index already contains Etch's resolved saved template.
+		// Item maps refresh their source before traversal; Site maps finish indexing first.
 		$queue = array( $id );
-		if ( $body && $body !== $id && self::node( $body ) ) { $uses[] = $body; $queue[] = $body; }
 		for ( $cursor = 0; $cursor < count( $queue ) && $cursor < 100; $cursor++ ) {
 			$owner = (int) $queue[ $cursor ];
 			if ( isset( $seen[ $owner ] ) || ! self::node( $owner ) ) { continue; }
@@ -352,14 +375,15 @@ add_action( 'rest_api_init', static function (): void {
 } );
 // URL or shared-part identity changes require resolving older incoming links again.
 add_action( 'post_updated', static function ( $id, $after, $before ): void {
-	if ( $after->post_name !== $before->post_name || $after->post_parent !== $before->post_parent ) { delete_option( 'etch_hub_map_cursor_v1' ); }
+	if ( $after->post_name !== $before->post_name || $after->post_parent !== $before->post_parent ) { Etch_Hub_Connections::invalidate_for_post( $after ); }
 }, 10, 3 );
-foreach ( array( 'switch_theme', 'update_option_permalink_structure', 'deleted_post' ) as $etch_hub_map_hook ) {
+foreach ( array( 'switch_theme', 'update_option_permalink_structure' ) as $etch_hub_map_hook ) {
 	add_action( $etch_hub_map_hook, static function (): void { delete_option( 'etch_hub_map_cursor_v1' ); } );
 }
-add_action( 'transition_post_status', static function ( $new, $old ): void {
-	if ( $new !== $old ) { delete_option( 'etch_hub_map_cursor_v1' ); }
-}, 10, 2 );
+add_action( 'deleted_post', static function ( $id, $post ): void { Etch_Hub_Connections::invalidate_for_post( $post ); }, 10, 2 );
+add_action( 'transition_post_status', static function ( $new, $old, $post ): void {
+	if ( $new !== $old ) { Etch_Hub_Connections::invalidate_for_post( $post ); }
+}, 10, 3 );
 
 // Template assignments and template hierarchy changes affect reverse usage throughout the site.
 add_action( 'save_post_wp_template', static function (): void { delete_option( 'etch_hub_map_cursor_v1' ); }, 40 );
