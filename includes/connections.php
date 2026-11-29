@@ -6,6 +6,7 @@ final class Etch_Hub_Connections {
 	private const LINK = '_etch_hub_map_link';
 	private const USES = '_etch_hub_map_uses';
 	private const CURSOR = 'etch_hub_map_cursor_v1';
+	private const SITE_BATCH_SIZE = 200;
 
 	public static function types(): array {
 		return array_values( array_unique( array_merge( get_post_types( array( 'public' => true ) ), get_post_types( array( 'show_in_rest' => true ) ), array( 'wp_block', 'wp_template', 'wp_template_part', 'wp_navigation', 'nav_menu_item' ) ) ) );
@@ -182,19 +183,21 @@ final class Etch_Hub_Connections {
 		$after = absint( $request->get_param( 'after' ) );
 		$types = array_values( array_diff( self::types(), array( 'attachment', 'revision', 'wp_global_styles', 'wp_font_family', 'wp_font_face' ) ) );
 		$placeholders = implode( ',', array_fill( 0, count( $types ), '%s' ) );
-		$cache_key = 'site:' . md5( wp_json_encode( array( $after, $types, wp_cache_get_last_changed( 'posts' ) ) ) );
+		$cache_key = 'site:' . md5( wp_json_encode( array( $after, self::SITE_BATCH_SIZE, $types, wp_cache_get_last_changed( 'posts' ) ) ) );
 		$ids = wp_cache_get( $cache_key, 'etch_hub_map' );
 		if ( false === $ids ) {
-			// WP_Query has no ID-after argument. Cache this bounded keyset scan; core post/meta changes invalidate its key.
+			// WP_Query has no ID-after argument. Read one extra ID to detect completion without an empty follow-up request; core post/meta changes invalidate the cache key.
 			// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery
 			$ids = array_map( 'intval', $wpdb->get_col( $wpdb->prepare(
 				// The generated fragment contains only %s placeholders; every post type and cursor value is passed to prepare().
 				// phpcs:ignore WordPress.DB.PreparedSQL.InterpolatedNotPrepared
-			"SELECT ID FROM {$wpdb->posts} WHERE ID > %d AND post_type IN ($placeholders) AND post_status NOT IN ('trash','auto-draft','inherit') ORDER BY ID ASC LIMIT 100",
+			"SELECT ID FROM {$wpdb->posts} WHERE ID > %d AND post_type IN ($placeholders) AND post_status NOT IN ('trash','auto-draft','inherit') ORDER BY ID ASC LIMIT 201",
 			array_merge( array( $after ), $types )
 			) ) );
 			wp_cache_set( $cache_key, $ids, 'etch_hub_map', 300 );
 		}
+		$has_more = count( $ids ) > self::SITE_BATCH_SIZE;
+		if ( $has_more ) { array_pop( $ids ); }
 		_prime_post_caches( $ids, false, true );
 		update_post_author_caches( array_filter( array_map( 'get_post', $ids ) ) );
 		$nodes = array(); $edges = array(); $visible = array();
@@ -235,7 +238,7 @@ final class Etch_Hub_Connections {
 				}
 			}
 		}
-		return rest_ensure_response( array( 'taxonomies' => $schema, 'site_name' => get_bloginfo( 'name' ), 'home' => home_url( '/' ), 'front' => (int) get_option( 'page_on_front' ), 'term_edges' => $term_edges, 'indexing' => false, 'nodes' => $nodes, 'edges' => $edges, 'next_cursor' => $ids ? end( $ids ) : $after, 'done' => count( $ids ) < 100 ) );
+		return rest_ensure_response( array( 'taxonomies' => $schema, 'site_name' => get_bloginfo( 'name' ), 'home' => home_url( '/' ), 'front' => (int) get_option( 'page_on_front' ), 'term_edges' => $term_edges, 'indexing' => false, 'nodes' => $nodes, 'edges' => $edges, 'next_cursor' => $ids ? end( $ids ) : $after, 'done' => ! $has_more ) );
 	}
 
 	/** Taxonomy hubs use the same public-content scope as Delta's Site graph. */
@@ -257,14 +260,16 @@ final class Etch_Hub_Connections {
 		$after = (int) $request->get_param( 'after' ); $schema = self::taxonomy_schema();
 		if ( ! $schema ) { return rest_ensure_response( array( 'nodes' => array(), 'next_cursor' => $after, 'done' => true ) ); }
 		$placeholders = implode( ',', array_fill( 0, count( $schema ), '%s' ) );
-		$cache_key = 'terms:' . md5( wp_json_encode( array( $after, array_keys( $schema ), wp_cache_get_last_changed( 'terms' ) ) ) );
+		$cache_key = 'terms:' . md5( wp_json_encode( array( $after, self::SITE_BATCH_SIZE, array_keys( $schema ), wp_cache_get_last_changed( 'terms' ) ) ) );
 		$rows = wp_cache_get( $cache_key, 'etch_hub_map' );
 		if ( false === $rows ) {
 			// WP_Term_Query has no term_taxonomy_id cursor. This bounded scan is cached; core term changes invalidate its key. Only generated placeholders enter the format string.
 			// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.PreparedSQL.InterpolatedNotPrepared
-			$rows = $wpdb->get_results( $wpdb->prepare( "SELECT term_taxonomy_id, term_id, taxonomy FROM {$wpdb->term_taxonomy} WHERE term_taxonomy_id > %d AND taxonomy IN ($placeholders) ORDER BY term_taxonomy_id ASC LIMIT 100", array_merge( array( $after ), array_keys( $schema ) ) ) );
+			$rows = $wpdb->get_results( $wpdb->prepare( "SELECT term_taxonomy_id, term_id, taxonomy FROM {$wpdb->term_taxonomy} WHERE term_taxonomy_id > %d AND taxonomy IN ($placeholders) ORDER BY term_taxonomy_id ASC LIMIT 201", array_merge( array( $after ), array_keys( $schema ) ) ) );
 			wp_cache_set( $cache_key, $rows, 'etch_hub_map', 300 );
 		}
+		$has_more = count( $rows ) > self::SITE_BATCH_SIZE;
+		if ( $has_more ) { array_pop( $rows ); }
 		$nodes = array();
 		foreach ( $rows as $row ) {
 			$term = get_term( (int) $row->term_id, $row->taxonomy );
@@ -272,7 +277,7 @@ final class Etch_Hub_Connections {
 			$view = get_term_link( $term );
 			$nodes[] = array( 'id' => 'term:' . $term->term_id, 'kind' => 'term', 'group' => $term->taxonomy, 'label' => self::title_data( $term->name )['title'], 'parent' => $term->parent ? 'term:' . $term->parent : '', 'description' => wp_strip_all_tags( $term->description ), 'meta' => array( 'Taxonomy' => $schema[ $term->taxonomy ]['label'], 'Entries' => (int) $term->count, 'Slug' => $term->slug ), 'edit' => get_edit_term_link( $term->term_id, $term->taxonomy ), 'view' => is_wp_error( $view ) || ! is_taxonomy_viewable( $term->taxonomy ) ? '' : $view );
 		}
-		return rest_ensure_response( array( 'nodes' => $nodes, 'next_cursor' => $rows ? (int) end( $rows )->term_taxonomy_id : $after, 'done' => count( $rows ) < 100 ) );
+		return rest_ensure_response( array( 'nodes' => $nodes, 'next_cursor' => $rows ? (int) end( $rows )->term_taxonomy_id : $after, 'done' => ! $has_more ) );
 	}
 
 	/** Resolve the same saved template Etch supplies to its builder. */

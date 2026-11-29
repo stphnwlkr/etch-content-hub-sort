@@ -1,5 +1,11 @@
 # Changelog
 
+## 2.4.1-beta.1
+
+- Load up to 200 content records or terms per discovery request, while assembling the complete Site map.
+- Read one lookahead record to detect completion without an empty follow-up request at exact batch boundaries.
+- Keep cursor caches separate by batch size and preserve cross-batch links, hierarchy, and permission filtering.
+
 ## 2.4.0
 
 - Ignore revision creation, updates, and deletion when deciding whether to restart site discovery. Real destination changes still trigger a rebuild.

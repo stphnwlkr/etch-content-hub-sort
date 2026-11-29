@@ -2,7 +2,7 @@
 /**
  * Plugin Name: Content Explorer for Etch
  * Description: Browse, search, edit, and map content and shared resources in a dedicated Etch panel.
- * Version: 2.4.0
+ * Version: 2.4.1-beta.1
  * Requires at least: 7.1
  * Requires PHP: 8.3
  * Update URI: https://github.com/stphnwlkr/etch-content-hub-sort
@@ -876,7 +876,7 @@ add_action(
 		}
 
 		$url     = plugin_dir_url( __FILE__ );
-		$version = '2.4.0';
+		$version = '2.4.1-beta.1';
 		$types   = array();
 		$hierarchical_types = array();
 		$taxonomies = array();

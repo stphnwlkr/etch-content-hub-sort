@@ -12,7 +12,7 @@ $taxonomy = static function ( int $after ): array { $r = new WP_REST_Request( 'G
 $after_post = -1; $after_term = -1; $index_cursor = -1;
 $scans = array( 'site' => 0, 'terms' => 0, 'index' => 0 );
 $observe = static function ( string $sql ) use ( &$scans, &$after_post, &$after_term, &$index_cursor ): string {
- if ( str_contains( $sql, "WHERE ID > $after_post " ) && str_contains( $sql, 'LIMIT 100' ) ) { ++$scans['site']; }
+ if ( str_contains( $sql, "WHERE ID > $after_post " ) && str_contains( $sql, "post_status NOT IN ('trash','auto-draft','inherit')" ) ) { ++$scans['site']; }
  if ( str_contains( $sql, "WHERE term_taxonomy_id > $after_term " ) ) { ++$scans['terms']; }
  if ( str_contains( $sql, "WHERE ID > $index_cursor " ) && str_contains( $sql, 'LIMIT 50' ) ) { ++$scans['index']; }
  return $sql;

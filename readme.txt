@@ -4,7 +4,7 @@ Tags: etch, content hub, search, sort, pagination
 Requires at least: 7.1
 Tested up to: 7.2
 Requires PHP: 8.3
-Stable tag: 2.4.0
+Stable tag: 2.4.1-beta.1
 License: GPLv3 or later
 License URI: https://www.gnu.org/licenses/gpl-3.0.html
 
@@ -61,6 +61,11 @@ The item moves to WordPress Trash after confirmation, subject to the user's dele
 No. WordPress has no Trash for terms. The Delete button asks for confirmation before permanently removing a term. Child terms move to the deleted term's parent.
 
 == Changelog ==
+
+= 2.4.1-beta.1 =
+* Load up to 200 content records or terms per discovery request, while assembling the complete Site map.
+* Read one lookahead record to detect completion without an empty follow-up request at exact batch boundaries.
+* Keep cursor caches separate by batch size and preserve cross-batch links, hierarchy, and permission filtering.
 
 = 2.4.0 =
 
