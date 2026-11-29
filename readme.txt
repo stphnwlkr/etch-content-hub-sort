@@ -4,7 +4,7 @@ Tags: etch, content hub, search, sort, pagination
 Requires at least: 7.1
 Tested up to: 7.2
 Requires PHP: 8.3
-Stable tag: 2.4.0-beta.4
+Stable tag: 2.4.0
 License: GPLv3 or later
 License URI: https://www.gnu.org/licenses/gpl-3.0.html
 
@@ -62,7 +62,7 @@ No. WordPress has no Trash for terms. The Delete button asks for confirmation be
 
 == Changelog ==
 
-= 2.4.0-beta.4 =
+= 2.4.0 =
 
 * Ignore revision creation, updates, and deletion when deciding whether to restart site discovery. Real destination changes still trigger a rebuild.
 * Avoid rewriting unchanged connection indexes, prime batch metadata together, reuse indexed template assignments, and combine bounded discovery batches to reduce request overhead.

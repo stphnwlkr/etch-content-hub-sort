@@ -20,3 +20,7 @@ The cache stores raw inventory IDs/term rows, not permission-filtered responses.
 - Sixteen new discovery performance/freshness checks passed: no unchanged metadata writes or query-cache invalidation, immediate destination updates, no repeated completed backfill, no per-page template resolution during Site inventory, bounded batching, index-lock handling, and revision-versus-real-content invalidation.
 - A 461-record isolated snapshot benchmark used separate PHP bootstraps for each REST-equivalent request. Baseline: 1,685.7ms server work, 4,757 queries, 953 writes, 14 requests. Corrected: 556.7ms, 666 queries, 30 writes, 7 requests. These figures exclude browser/network and WordPress bootstrap time and are not a live-site timing guarantee.
 - Installed 2.4.0-beta.4 on localhost:8881. WordPress reported success, Etch displayed the correct version, and discovery completed with the same 414 entries, 85 terms, and 41 links.
+
+## Stable 2.4.0 release checks
+
+Re-ran all seven existing WordPress suites (204 assertions), 15 cache assertions, 16 discovery assertions, and 66 DOM/CSS map assertions against the stable version. All passed. PHP/JavaScript syntax, updater smoke tests, whitespace checks, and stable ZIP validation passed. Standard Plugin Check categories returned the existing GitHub-updater notice and nine database-query/performance warnings, with no new findings.
