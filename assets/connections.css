@@ -881,12 +881,14 @@
 }
 
 /* Inside the stage: group filters top left, display switches top right. Both sit on a solid strip. */
+.delta-graph-stage :is(.delta-graph-filters, .delta-graph-legend) {
+  gap: 8px;
+}
 .delta-graph-stage .delta-graph-filters {
   position: absolute;
   left: 10px;
   top: 10px;
   max-width: calc(50% - 16px);
-  gap: 8px;
   padding: 3px 12px;
   border-radius: 8px;
   background: var(--delta-panel);
@@ -996,7 +998,8 @@
 .etch-delta-map .gd-actions .view-connections { flex-basis: 100%; cursor: pointer; }
 
 /* Searching retains only edges directly connected to a matching item. */
-.etch-delta-map .delta-graph-svg.has-search .delta-graph-edge:not(.is-search-related) { display: none; }
+.etch-delta-map .delta-graph-svg.has-search:not(.has-selection) .delta-graph-edge:not(.is-search-related),
+.etch-delta-map .delta-graph-svg.has-selection .delta-graph-edge:not(.is-near) { display: none; }
 
 .etch-delta-map .gcol.from .gcol-used-by-title { position: static; margin-block: 16px 4px; }
 

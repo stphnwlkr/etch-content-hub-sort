@@ -4,7 +4,7 @@ Tags: etch, content hub, search, sort, pagination
 Requires at least: 7.1
 Tested up to: 7.2
 Requires PHP: 8.3
-Stable tag: 2.3.0
+Stable tag: 2.4.0-beta.2
 License: GPLv3 or later
 License URI: https://www.gnu.org/licenses/gpl-3.0.html
 
@@ -61,6 +61,14 @@ The item moves to WordPress Trash after confirmation, subject to the user's dele
 No. WordPress has no Trash for terms. The Delete button asks for confirmation before permanently removing a term. Child terms move to the deleted term's parent.
 
 == Changelog ==
+
+= 2.4.0-beta.2 =
+* Cmd/Ctrl-click a Site map group button or hub to isolate it; repeat on the same group to restore all groups. Isolation recenters and fits the visible group, with no layout drift.
+* Keep selected-item connections active while hovering, and hide unrelated connections.
+* Gather and deduplicate connections involving a selected group’s visible members.
+* Refresh selected connections when display switches or group visibility change; selection takes precedence over search until cleared.
+* Use matching 8px row and column gaps for group buttons and display toggles, with isolation instructions in the Site summary and tooltips.
+* Cache bounded content, taxonomy, and indexing inventory scans with automatic freshness checks; apply permissions and connection details on every request.
 
 = 2.3.0 =
 * Reduce map filter button column spacing to 8px and add an 8px row gap.

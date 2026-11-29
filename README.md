@@ -56,13 +56,15 @@ Settings transfer exports the saved site preferences, including editor choices, 
 
 Exports do not include content, credentials, site URLs, update caches, or browser-local menu and column preferences. Older exports remain compatible.
 
+In the Site map, Cmd/Ctrl-click a content-type or taxonomy button or hub to isolate that group. Repeat on the same group to show all groups. A selected entry shows its own connections; a selected group shows connections involving its visible members. Selection takes priority over hovering and search until cleared. Visibility switches refresh the connection list immediately. Reset view restores all groups and display defaults.
+
 ## Map scope and limits
 
 Maps read saved WordPress and Etch block content without executing blocks, loops, or shortcodes. They resolve literal local links, classic menu item destinations, navigation blocks with explicit post IDs, saved shared references, and supported template assignments. Links in saved shared navigation and components appear on the pages that use those resources, and those pages appear in the target’s reverse connections. Menu membership alone does not imply that every page uses that menu. Arbitrary dynamic menu queries and shortcodes are not executed. Dynamic URLs, automatically queried related posts, unsaved editor changes, and theme-file-only resources are outside the map's scope.
 
 To integrate another source of saved post relationships, use the `etch_hub_sort_post_relationships` filter. It receives an array and the source `WP_Post`. Return target post IDs as array keys with an array of field or relationship labels per ID. The callback runs during indexing as well as map requests, so read saved values and keep lookups scoped to the source post. Use `Etch_Hub_Relationships::invalidate()` when changing relationships outside normal post or post-meta saves so reverse connections are rebuilt.
 
-Indexing and Site graph loading use batches. Saving content updates its relationships; template, permalink, and identity changes trigger reindexing. Earlier map indexes migrate automatically. Item maps show a notice when they reach their 500 incoming-relationship, 500 direct-child, or 100 nested-resource processing limit. Only editable records and permitted relationships are returned to the current user.
+Indexing and Site graph loading use batches. Bounded inventory scans use five-minute object-cache entries keyed to WordPress post or term changes. Permission checks and connection data are evaluated for each request. Saving content updates its relationships; template, permalink, and identity changes trigger reindexing. Earlier map indexes migrate automatically. Item maps show a notice when they reach their 500 incoming-relationship, 500 direct-child, or 100 nested-resource processing limit. Only editable records and permitted relationships are returned to the current user.
 
 ## Install and update
 

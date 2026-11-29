@@ -1,10 +1,10 @@
-## Content Explorer for Etch 2.3.0
+## Content Explorer for Etch 2.4.0-beta.2
 
-- Reduce map filter button column spacing to 8px and add an 8px row gap.
-- Add explicit Parent and Children groups to Current item maps for hierarchical content.
-- Index classic menu destinations and navigation-link blocks that store a post ID without a URL.
-- Follow saved menu links through nested Etch components, navigation posts, and supported templates in both connection directions.
-- Include inherited navigation links between public pages in the Site map.
-- Refresh menu indexes when menu destinations change and migrate existing indexes automatically.
+- Cmd/Ctrl-click a Site map group button or hub to isolate it; repeat on the same group to restore all groups. Isolation recenters and fits the visible group, with no layout drift.
+- Keep selected-item connections active while hovering, and hide unrelated connections.
+- Gather and deduplicate connections involving a selected group’s visible members.
+- Refresh selected connections when display switches or group visibility change; selection takes precedence over search until cleared.
+- Use matching 8px row and column gaps for group buttons and display toggles, with isolation instructions in the Site summary and tooltips.
+- Cache bounded content, taxonomy, and indexing inventory scans with automatic freshness checks; apply permissions and connection details on every request.
 
-Verified with 207 WordPress integration checks and the map interaction regression checks on an isolated test-site database.
+Unpublished preview for test-site review.
